@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] 1. Squelette, CI, analyseur EDIFACT avec contrôle d'enveloppe et erreurs de structure
-- [ ] 2. Modèle EN 16931 (dataclasses : facture, parties, lignes, TVA) avec totaux
+- [x] 2. Modèle EN 16931 (dataclasses : facture, parties, lignes, TVA) avec totaux
 - [ ] 3. Mapping EDIFACT BGM/DTM/NAD/CUX/PAT → BT d'en-tête (`docs/mapping.md`)
 - [ ] 4. Mapping lignes LIN/QTY/PRI/MOA/TAX et totaux MOA/TAX d'en-tête
 - [ ] 5. Génération UBL 2.1 Invoice (XML) depuis le modèle
