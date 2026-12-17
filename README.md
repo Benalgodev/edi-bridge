@@ -19,6 +19,10 @@ flowchart LR
   T --> W[writeback] -- note sur la facture --> O
 ```
 
+Ce que voit le comptable dans Odoo quand une facture est bloquée :
+
+![Facture Odoo avec, dans le fil à droite, le message du hub expliquant le centime d'écart](docs/images/odoo-facture-bloquee.png)
+
 ## Essayer
 
 ```bash
