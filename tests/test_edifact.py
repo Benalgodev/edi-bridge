@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from edi_bridge import StructureError, parse_interchange
+from erp_hub.connectors.edifact import parse_interchange
+from erp_hub.connectors.edifact_errors import StructureError
 
 SAMPLE = Path(__file__).parent.parent / "samples" / "invoic_d96a_minimal.edi"
 

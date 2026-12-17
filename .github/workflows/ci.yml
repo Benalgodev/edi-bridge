@@ -3,11 +3,41 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: hub, POSTGRES_PASSWORD: hub, POSTGRES_DB: hub }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U hub" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+        with: { python-version: "3.12", cache: pip }
       - run: pip install -q -e ".[dev]"
-      - run: ruff check .
+      - run: ruff check . && ruff format --check .
+      - run: mypy
       - run: pytest -q
+
+  odoo:                         # bout en bout contre un vrai Odoo 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -q -e ".[dev]"
+      - run: docker compose up -d --build --wait odoo hub-db
+      - run: pytest -q -m odoo
+        env: { ODOO_URL: "http://localhost:8069" }
+      - name: Démonstration complète
+        run: |
+          docker compose up -d
+          for _ in $(seq 60); do
+            docker compose exec -T hub erp-hub status > etat.txt 2>/dev/null || true
+            [ "$(grep -cE ' (accepted|refused|failed) ' etat.txt)" = 6 ] && break
+            sleep 5
+          done
+          cat etat.txt
+          [ "$(grep -c ' accepted ' etat.txt)" = 3 ]
+      - if: failure()
+        run: docker compose logs --tail 80

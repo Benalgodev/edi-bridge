@@ -1,12 +1,16 @@
-# Roadmap
+# Feuille de route
 
-- [x] 1. Squelette, CI, analyseur EDIFACT avec contrôle d'enveloppe et erreurs de structure
-- [x] 2. Modèle EN 16931 (dataclasses : facture, parties, lignes, TVA) avec totaux
-- [ ] 3. Mapping EDIFACT BGM/DTM/NAD/CUX/PAT → BT d'en-tête (`docs/mapping.md`)
-- [ ] 4. Mapping lignes LIN/QTY/PRI/MOA/TAX et totaux MOA/TAX d'en-tête
-- [ ] 5. Génération UBL 2.1 Invoice (XML) depuis le modèle
-- [ ] 6. CLI `edi-bridge convert fichier.edi -o facture.xml`
-- [ ] 7. Lecteur IDoc INVOIC02 (XML : E1EDK01, E1EDKA1, E1EDP01…) vers le modèle
-- [ ] 8. Contrôles de cohérence (totaux recalculés, BR-CO-*) avec rapport d'erreurs
-- [ ] 9. Jeux d'exemples fictifs complets + tests de bout en bout
-- [ ] 10. Documentation finale et limites connues
+- [x] Analyseur EDIFACT avec contrôle d'enveloppe
+- [x] Noyau : file PostgreSQL, baux, reprise, journal en ajout seul
+- [x] Odoo 18 → UBL → plateforme → Odoo, testé contre un vrai Odoo en CI
+- [ ] SAP : lecture des IDoc INVOIC02 (segments E1EDK01, E1EDKA1, E1EDP01…), avec `docs/mapping-idoc.md`
+- [ ] EDIFACT INVOIC D96A → facture, avec `docs/mapping-edifact.md`
+- [ ] Flux entrant : commande EDIFACT ORDERS → `sale.order` dans Odoo, sans doublon
+- [ ] Module Odoo natif : la comptabilisation pousse l'événement (outbox dans la transaction), sans collecte périodique
+- [ ] Observabilité : métriques Prometheus (âge du plus vieux job, taux d'échec, file morte) et journaux corrélés
+- [ ] Console de reprise : recherche, filtres, historique d'une facture, relance
+- [ ] Charge : banc de mesure reproductible, 100 000 factures, résultats et goulot publiés
+- [ ] Retour SAP : IDoc de statut (SYSTAT01)
+- [ ] Odoo 19 : connecteur JSON-2 avec clé d'API, même suite de tests
+- [ ] Sécurité : utilisateur Odoo à droits minimaux, secrets hors environnement, signature des appels
+- [ ] Runbook d'exploitation : pannes types, diagnostic, reprise

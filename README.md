@@ -1,33 +1,71 @@
-# edi-bridge
+# erp-hub
 
-Convertisseur **EDIFACT INVOIC (D96A / EANCOM)** et **SAP IDoc INVOIC02** vers le modèle sémantique
-**EN 16931**, puis vers **UBL 2.1**.
+[![CI](https://github.com/Benalgodev/edi-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Benalgodev/edi-bridge/actions)
 
-## Problème métier
+**Un hub d'intégration ERP qui livre chaque facture une fois, et une seule, même quand tout tombe en panne.**
 
-Un négociant qui facture la grande distribution émet encore ses factures en EDIFACT (ou en IDoc
-depuis SAP). La réforme de la facturation électronique impose des formats structurés EN 16931
-(UBL, CII, Factur-X) via une plateforme agréée. Il faut un pont fiable, testable et documenté
-entre les deux mondes, avec des erreurs de structure explicites plutôt qu'un échec silencieux.
+Il lit les factures d'un vrai **Odoo 18**, les traduit en UBL EN 16931, les contrôle avec les règles officielles, les dépose sur une plateforme agréée (fictive) et réécrit le statut dans Odoo.
 
-## Ce que fait le projet
+```mermaid
+flowchart LR
+  O[Odoo 18] -- JSON-RPC --> I[Ingestion<br/>idempotente]
+  S[SAP IDoc] -. à venir .-> I
+  E[EDIFACT] -. à venir .-> I
+  subgraph PostgreSQL
+    I --> M[map] --> V[validate] --> D[deliver] --> T[track]
+  end
+  D -- UBL + clé d'idempotence --> P[Plateforme agréée<br/>fictive]
+  T -- statut --> P
+  T --> W[writeback] -- note sur la facture --> O
+```
 
-- Analyse EDIFACT (UNA, caractère d'échappement, contrôle des compteurs UNT/UNZ) — **fait**
-- Mapping segment/champ → BT EN 16931 (`docs/mapping.md`) — à venir
-- Modèle EN 16931 et génération UBL — à venir
-- Lecture des IDoc INVOIC02 (XML) — à venir
+## Essayer
 
-Toutes les données d'exemple sont fictives.
+```bash
+docker compose up --build
+docker compose exec hub erp-hub status
+```
 
-## Usage
+Six factures fictives partent d'Odoo : trois sont acceptées, une est refusée par le client, deux sont bloquées avec leur raison (un centime d'écart, un pays manquant). Ajoute le pays dans la fiche client d'Odoo : la facture repart toute seule.
+
+## Ce qui est difficile, et comment c'est traité
+
+| Problème | Réponse | Preuve |
+|---|---|---|
+| La plateforme accepte, mais sa réponse se perd | Clé d'idempotence stable | Suites de pannes aléatoires : toujours un seul dépôt |
+| `kill -9` en plein dépôt | Bail, puis reprise | Le test tue un vrai processus |
+| Un worker figé se réveille trop tard | Jeton de bail (*fencing token*) | Son écriture est refusée |
+| Plusieurs workers en parallèle | `FOR UPDATE SKIP LOCKED` | 120 jobs, 8 workers, aucun partage |
+| Odoo tronque ses dates à la seconde | Pagination par identifiant et fenêtre relue | Testé contre un vrai Odoo |
+| TVA d'Odoo différente de la norme d'un centime | Blocage expliqué, jamais de correction silencieuse | Test par propriétés (Hypothesis) |
+
+Les choix sont expliqués dans [docs/adr](docs/adr) : [PostgreSQL plutôt que Kafka](docs/adr/001-postgresql-comme-file.md), [une livraison et une seule](docs/adr/002-une-livraison-et-une-seule.md), [l'écart d'un centime](docs/adr/003-ecart-d-un-centime.md).
+
+## Le code
+
+| Fichier | Rôle |
+|---|---|
+| `store.py`, `schema.sql` | File, baux, journal en ajout seul, reprise |
+| `pipeline.py` | Les cinq étapes d'une facture |
+| `connectors/odoo.py` | Collecte, correspondance Odoo → EN 16931, retour de statut |
+| `connectors/platform.py` | Dépôt et suivi ; distingue panne passagère et refus définitif |
+| `connectors/edifact.py` | Analyseur EDIFACT (pas encore branché) |
+| `sim/platform.py` | Plateforme fictive avec pannes à la demande |
+
+Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https://github.com/Benalgodev/einvoice-core).
+
+## Limites
+
+- Odoo seulement pour l'instant. SAP et EDIFACT sont dans la [feuille de route](ROADMAP.md).
+- TVA à 0 % : export de biens et exonérations avec mention légale. Les livraisons intracommunautaires et les services à l'export sont refusés avec un message clair.
+- La plateforme est une simulation. Entreprises et montants sont fictifs.
+
+## Développer
 
 ```bash
 pip install -e ".[dev]"
-pytest -q
+docker compose up -d --wait odoo hub-db
+ODOO_URL=http://localhost:8069 pytest -q
 ```
 
-```python
-from edi_bridge import parse_interchange
-ich = parse_interchange(open("samples/invoic_d96a_minimal.edi").read())
-print(ich.messages[0].find("BGM")[0].get(1))  # numéro de facture (BT-1)
-```
+Sans Docker : `scripts/odoo_sans_docker.sh`.

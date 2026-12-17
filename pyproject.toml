@@ -1,12 +1,18 @@
 [project]
-name = "edi-bridge"
-version = "0.1.0"
-description = "Convertisseur EDIFACT INVOIC / SAP IDoc INVOIC02 vers EN 16931 puis UBL"
-requires-python = ">=3.10"
-dependencies = []
+name = "erp-hub"
+version = "0.2.0"
+description = "Hub d'intégration ERP : factures Odoo, SAP et EDIFACT livrées une seule fois à une plateforme agréée"
+requires-python = ">=3.12"
+dependencies = [
+    "einvoice-core[schematron] @ git+https://github.com/Benalgodev/einvoice-core@1c5b7ded8854d2d91c783004305ca8d1d1da687d",
+    "psycopg[binary]>=3.2",
+]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["hypothesis>=6", "mypy>=1.11", "pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+erp-hub = "erp_hub.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -15,10 +21,25 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+erp_hub = ["schema.sql"]
+
 [tool.pytest.ini_options]
-pythonpath = ["src"]
 testpaths = ["tests"]
+markers = ["odoo: nécessite un Odoo 18 réel (ODOO_URL)"]
 
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "RUF100", "S608", "SIM", "UP"]
+
+[tool.mypy]
+strict = true
+packages = ["erp_hub"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["einvoice_core.*"]
+ignore_missing_imports = true

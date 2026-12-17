@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .errors import StructureError
+from .edifact_errors import StructureError
 
 _DEFAULT_SEPS = ":+.? '"  # composant, élément, décimal, release, (réservé), terminateur
 
@@ -80,7 +80,7 @@ def _tokenize(raw: str) -> list[Segment]:
             raise StructureError("Segment UNA tronqué")
         seps = stripped[3:9]
         text = stripped[9:]
-    comp, elem, _dec, rel, _res, term = seps
+    comp, elem, rel, term = seps[0], seps[1], seps[3], seps[5]
     # Découpe des segments sur le terminateur non échappé.
     chunks, cur, i = [], [], 0
     while i < len(text):

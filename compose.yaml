@@ -1,0 +1,55 @@
+# Démonstration complète : docker compose up --build
+# Odoo : http://localhost:8069 (admin / admin). Mots de passe de démonstration uniquement.
+x-odoo: &odoo
+  ODOO_URL: http://odoo:8069
+  ODOO_DB: demo
+  ODOO_LOGIN: admin
+  ODOO_PASSWORD: admin
+
+services:
+  odoo-db:
+    image: postgres:16
+    environment: { POSTGRES_USER: odoo, POSTGRES_PASSWORD: odoo, POSTGRES_DB: postgres }
+    healthcheck: { test: pg_isready -U odoo -d postgres, interval: 2s, retries: 30 }
+
+  odoo:
+    image: odoo:18
+    command: odoo -d demo -i base --without-demo=all
+    environment: { HOST: odoo-db, USER: odoo, PASSWORD: odoo }
+    ports: ["8069:8069"]
+    depends_on: { odoo-db: { condition: service_healthy } }
+    healthcheck:
+      test: curl -fsS http://localhost:8069/web/health
+      interval: 5s
+      retries: 60
+
+  hub-db:
+    image: postgres:16
+    environment: { POSTGRES_USER: hub, POSTGRES_PASSWORD: hub, POSTGRES_DB: hub }
+    ports: ["5433:5432"]
+    healthcheck: { test: pg_isready -U hub, interval: 2s, retries: 30 }
+
+  platform:                     # plateforme agréée fictive
+    build: .
+    image: erp-hub
+    command: python -m erp_hub.sim.platform
+
+  seed:                         # société, clients et factures fictives
+    image: erp-hub
+    command: python demo/seed_odoo.py
+    environment: *odoo
+    depends_on:
+      odoo: { condition: service_healthy }
+      platform: { condition: service_started }
+
+  hub:
+    image: erp-hub
+    environment:
+      <<: *odoo
+      HUB_DSN: postgresql://hub:hub@hub-db/hub
+      PLATFORM_URL: http://platform:8080
+      POLL_DELAY: "2"
+    depends_on:
+      hub-db: { condition: service_healthy }
+      seed: { condition: service_completed_successfully }
+    restart: on-failure
