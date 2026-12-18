@@ -28,6 +28,8 @@ Ce que voit le comptable dans Odoo quand une facture est bloquée :
 ```bash
 docker compose up --build
 docker compose exec hub erp-hub status
+docker compose exec hub erp-hub status --state failed --text INV/3
+docker compose exec hub erp-hub history <id>   # journal complet d'une facture
 ```
 
 Six factures fictives partent d'Odoo : trois sont acceptées, une est refusée par le client, deux sont bloquées avec leur raison (un centime d'écart, un pays manquant). Ajoute le pays dans la fiche client d'Odoo : la facture repart toute seule.
@@ -43,12 +45,13 @@ Six factures fictives partent d'Odoo : trois sont acceptées, une est refusée p
 | Odoo tronque ses dates à la seconde | Pagination par identifiant et fenêtre relue | Testé contre un vrai Odoo |
 | TVA d'Odoo différente de la norme d'un centime | Blocage expliqué, jamais de correction silencieuse | Test par propriétés (Hypothesis) |
 
-Les choix sont expliqués dans [docs/adr](docs/adr) : [PostgreSQL plutôt que Kafka](docs/adr/001-postgresql-comme-file.md), [une livraison et une seule](docs/adr/002-une-livraison-et-une-seule.md), [l'écart d'un centime](docs/adr/003-ecart-d-un-centime.md).
+Les choix sont expliqués dans [docs/adr](docs/adr) : [PostgreSQL plutôt que Kafka](docs/adr/001-postgresql-comme-file.md), [une livraison et une seule](docs/adr/002-une-livraison-et-une-seule.md), [l'écart d'un centime](docs/adr/003-ecart-d-un-centime.md), [la pagination par curseur](docs/adr/004-pagination-par-curseur.md).
 
 ## Le code
 
 | Fichier | Rôle |
 |---|---|
+| `query.py` | Recherche paginée, filtres et historique d'une facture (lecture seule) |
 | `store.py`, `schema.sql` | File, baux, journal en ajout seul, reprise |
 | `pipeline.py` | Les cinq étapes d'une facture |
 | `connectors/odoo.py` | Collecte, correspondance Odoo → EN 16931, retour de statut |
@@ -60,6 +63,7 @@ Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https
 
 ## Limites
 
+- Le suivi se fait en ligne de commande ; l'interface web est dans la [feuille de route](ROADMAP.md).
 - Odoo seulement pour l'instant. SAP et EDIFACT sont dans la [feuille de route](ROADMAP.md).
 - TVA à 0 % : export de biens et exonérations avec mention légale. Les livraisons intracommunautaires et les services à l'export sont refusés avec un message clair.
 - La plateforme est une simulation. Entreprises et montants sont fictifs.

@@ -17,6 +17,9 @@ Le dépôt s'appelait edi-bridge ; le paquet Python est `erp_hub`.
 - Arrondi de TVA par ligne par défaut. Le plan comptable dépend du pays : le fixer avant d'installer la comptabilité.
 - JSON-RPC répond HTTP 200 même en erreur ; XML-RPC échoue sur les clés entières.
 
+## État
+- Console : couche de lecture faite (`query.py`, testée sur PostgreSQL réel, non testée contre Odoo car sans lien). Reste l'interface web (HTTP stdlib, lecture + `store.replay`), puis la démo Pages.
+
 ## Vérifier
 - `ruff check . && ruff format --check . && mypy && pytest -q` (PostgreSQL sur 5433, ou `TEST_DSN`).
 - Avec Odoo : `scripts/odoo_sans_docker.sh`, puis `ODOO_URL=http://localhost:8069 pytest -q`.
