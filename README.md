@@ -32,6 +32,8 @@ docker compose exec hub erp-hub status --state failed --text INV/3
 docker compose exec hub erp-hub history <id>   # journal complet d'une facture
 ```
 
+Console web (liste, filtres, journal, bouton « Relancer »), hors Docker : `HUB_DSN=postgresql://hub:hub@localhost:5433/hub erp-hub serve`, puis http://127.0.0.1:8080/. Elle n'a pas d'authentification : elle n'écoute que sur la boucle locale (voir [ADR 005](docs/adr/005-console-web-bibliotheque-standard.md)).
+
 Six factures fictives partent d'Odoo : trois sont acceptées, une est refusée par le client, deux sont bloquées avec leur raison (un centime d'écart, un pays manquant). Ajoute le pays dans la fiche client d'Odoo : la facture repart toute seule.
 
 ## Ce qui est difficile, et comment c'est traité

@@ -9,7 +9,7 @@ import signal
 import threading
 from uuid import UUID
 
-from . import pipeline, query, store
+from . import pipeline, query, store, web
 from .connectors.odoo import OdooClient
 from .connectors.platform import PlatformClient
 from .errors import TransientError
@@ -27,9 +27,25 @@ def main() -> None:
     status.add_argument("--blocked", action="store_true", help="seulement les étapes arrêtées")
     commands.add_parser("history", help="journal d'une facture").add_argument("id", type=UUID)
     commands.add_parser("replay", help="relance une facture en échec").add_argument("id", type=UUID)
+    serve = commands.add_parser("serve", help="console web de suivi (lecture et relance)")
+    serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument(
+        "--expose",
+        action="store_true",
+        help="écoute sur toutes les interfaces (sans authentification)",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+    if args.command == "serve":
+        dsn = os.environ["HUB_DSN"]
+        with store.connect(dsn) as conn:
+            store.migrate(conn)
+        host = "0.0.0.0" if args.expose else "127.0.0.1"  # --expose : choix explicite
+        server = web.serve(dsn, host, args.port)
+        print(f"console : http://{host}:{args.port}/")
+        server.serve_forever()
+        return
     with store.connect(os.environ["HUB_DSN"]) as conn:
         store.migrate(conn)
         if args.command == "run":
