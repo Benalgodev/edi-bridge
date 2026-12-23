@@ -1,0 +1,7 @@
+# 006 — Démo en ligne : un enregistrement rejoué, pas un serveur
+
+**Contexte.** GitHub Pages ne sert que des fichiers statiques. Montrer la console en ligne suppose soit un vrai serveur et une base (coût, surface d'attaque, données à protéger), soit des pages faites à la main qui pourraient montrer autre chose que le comportement réel.
+
+**Décision.** `demo_site enregistrer` fait tourner le vrai pipeline contre un vrai PostgreSQL et la plateforme fictive avec pannes injectées, et sauvegarde les lectures de `query` en JSON versionné. `demo_site construire` n'utilise que ce JSON et les fonctions de rendu de `web` : les pages sont celles de la console, sans formulaire (filtres, relance) et sans script. Chaque page porte la mention « Enregistrement » et la liste des pannes jouées. Un test échoue si la mention, un formulaire, un script ou un lien mort apparaît, et un autre rejoue l'enregistrement pour vérifier les états attendus (quatre dépôts pour cinq factures).
+
+**On accepte.** La démo n'est pas interactive. Le JSON committé peut vieillir par rapport au code : le test de rejeu détecte une dérive des états, pas des textes. Les délais de reprise sont raccourcis pour l'enregistrement : les horodatages ne reflètent pas les délais de production. Le rendu statique adapte le HTML de la console par substitution (filtres, relance, liens) : un changement de `web.py` qui casse ces motifs fait échouer le test des pages.

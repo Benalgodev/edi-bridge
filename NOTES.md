@@ -18,7 +18,8 @@ Le dépôt s'appelait edi-bridge ; le paquet Python est `erp_hub`.
 - JSON-RPC répond HTTP 200 même en erreur ; XML-RPC échoue sur les clés entières.
 
 ## État
-- Console web faite (`web.py`, `erp-hub serve`, ADR 005) : testée sur PostgreSQL réel + vrai serveur HTTP + Chromium (1280 et 390 px). Non testée contre Odoo. Reste la démo Pages (enregistrement d'un passage réel, sans serveur).
+- Console web faite (`web.py`, `erp-hub serve`, ADR 005) : testée sur PostgreSQL réel + vrai serveur HTTP + Chromium (1280 et 390 px). Non testée contre Odoo.
+- Démo Pages faite (`demo_site.py`, ADR 006, `pages.yml`) : enregistrement réel (PostgreSQL + plateforme fictive) rejoué en pages statiques ; vérifiée localement en 1280 et 390 px. NON vérifié : la mise en ligne (Pages doit être sur « GitHub Actions » : action Bénédiction) ; au prochain passage, contrôler le run Pages puis mettre l'URL dans le README.
 - Console : relance = `POST` same-origin seulement ; pas d'authentification (proxy requis hors localhost).
 
 ## Vérifier

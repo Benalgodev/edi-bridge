@@ -1,0 +1,455 @@
+{
+ "enregistre_le": "2026-12-23T18:47:09+01:00",
+ "scenarios": {
+  "1:INV/2026-001": {
+   "pannes": [],
+   "attendu": "Cas nominal : aucune panne."
+  },
+  "1:INV/2026-002": {
+   "pannes": [
+    "503",
+    "429"
+   ],
+   "attendu": "La plateforme répond 503 (maintenance) puis 429 (trop de requêtes) : le hub réessaie."
+  },
+  "1:INV/2026-003": {
+   "pannes": [
+    "accuse-perdu"
+   ],
+   "attendu": "La plateforme accepte le dépôt mais la réponse est perdue : le hub redépose avec la même clé d'idempotence, la plateforme ne crée qu'un flux."
+  },
+  "1:INV/2026-004": {
+   "pannes": [],
+   "attendu": "Total incohérent avec les lignes : erreur définitive, rien n'est déposé, la facture retourne au comptable."
+  },
+  "1:INV/2026-005": {
+   "pannes": [],
+   "attendu": "Déposée, puis refusée par la plateforme (statut 210) : état final refused."
+  }
+ },
+ "depots_plateforme": 4,
+ "liste": [
+  {
+   "id": "14d6c402-9ddc-49a9-a863-975d388928e8",
+   "source": "odoo",
+   "business_key": "1:INV/2026-005",
+   "state": "refused",
+   "external_id": "e3518a198db9",
+   "received_at": "2026-12-23T18:47:08.830961+01:00",
+   "error": null
+  },
+  {
+   "id": "5b378803-60fa-4cdb-9558-776cf5a8e70e",
+   "source": "odoo",
+   "business_key": "1:INV/2026-004",
+   "state": "failed",
+   "external_id": null,
+   "received_at": "2026-12-23T18:47:08.827229+01:00",
+   "error": "total TTC : 1.00 dans Odoo, 120.00 selon l'EN 16931 (vérifier l'arrondi de TVA : par ligne ou global)"
+  },
+  {
+   "id": "42f9f4c7-8e50-4674-a736-d884a6ff08d9",
+   "source": "odoo",
+   "business_key": "1:INV/2026-003",
+   "state": "accepted",
+   "external_id": "024fdd978b9e",
+   "received_at": "2026-12-23T18:47:08.279645+01:00",
+   "error": null
+  },
+  {
+   "id": "a09130a7-cff7-46a9-bc00-fca7519c18fc",
+   "source": "odoo",
+   "business_key": "1:INV/2026-002",
+   "state": "accepted",
+   "external_id": "22dd773caa8b",
+   "received_at": "2026-12-23T18:47:07.900802+01:00",
+   "error": null
+  },
+  {
+   "id": "5e3d5e1f-a2a3-4357-a384-c40dd594cb7d",
+   "source": "odoo",
+   "business_key": "1:INV/2026-001",
+   "state": "accepted",
+   "external_id": "a4287435afa4",
+   "received_at": "2026-12-23T18:47:07.429946+01:00",
+   "error": null
+  }
+ ],
+ "factures": [
+  {
+   "id": "14d6c402-9ddc-49a9-a863-975d388928e8",
+   "source": "odoo",
+   "business_key": "1:INV/2026-005",
+   "state": "refused",
+   "external_id": "e3518a198db9",
+   "received_at": "2026-12-23T18:47:08.830961+01:00",
+   "events": [
+    {
+     "id": 31,
+     "at": "2026-12-23T18:47:08.831111+01:00",
+     "kind": "received",
+     "detail": {
+      "key": "1:INV/2026-005",
+      "source": "odoo"
+     }
+    },
+    {
+     "id": 32,
+     "at": "2026-12-23T18:47:08.833184+01:00",
+     "kind": "mapped",
+     "detail": {
+      "bytes": 3314
+     }
+    },
+    {
+     "id": 33,
+     "at": "2026-12-23T18:47:09.163249+01:00",
+     "kind": "validated",
+     "detail": {}
+    },
+    {
+     "id": 34,
+     "at": "2026-12-23T18:47:09.166963+01:00",
+     "kind": "delivered",
+     "detail": {
+      "flux": "e3518a198db9"
+     }
+    },
+    {
+     "id": 35,
+     "at": "2026-12-23T18:47:09.169698+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 200
+     }
+    },
+    {
+     "id": 36,
+     "at": "2026-12-23T18:47:09.171947+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 202
+     }
+    },
+    {
+     "id": 37,
+     "at": "2026-12-23T18:47:09.174091+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 210,
+      "reason": "Commande inconnue"
+     }
+    },
+    {
+     "id": 38,
+     "at": "2026-12-23T18:47:09.176000+01:00",
+     "kind": "closed",
+     "detail": {
+      "writeback": false
+     }
+    }
+   ],
+   "jobs": []
+  },
+  {
+   "id": "5b378803-60fa-4cdb-9558-776cf5a8e70e",
+   "source": "odoo",
+   "business_key": "1:INV/2026-004",
+   "state": "failed",
+   "external_id": null,
+   "received_at": "2026-12-23T18:47:08.827229+01:00",
+   "events": [
+    {
+     "id": 28,
+     "at": "2026-12-23T18:47:08.827488+01:00",
+     "kind": "received",
+     "detail": {
+      "key": "1:INV/2026-004",
+      "source": "odoo"
+     }
+    },
+    {
+     "id": 29,
+     "at": "2026-12-23T18:47:08.829105+01:00",
+     "kind": "failed",
+     "detail": {
+      "step": "map",
+      "error": "total TTC : 1.00 dans Odoo, 120.00 selon l'EN 16931 (vérifier l'arrondi de TVA : par ligne ou global)"
+     }
+    },
+    {
+     "id": 30,
+     "at": "2026-12-23T18:47:08.830332+01:00",
+     "kind": "closed",
+     "detail": {
+      "writeback": false
+     }
+    }
+   ],
+   "jobs": [
+    {
+     "step": "map",
+     "attempts": 0,
+     "run_at": "2026-12-23T18:47:08.827672+01:00",
+     "dead": true,
+     "last_error": "total TTC : 1.00 dans Odoo, 120.00 selon l'EN 16931 (vérifier l'arrondi de TVA : par ligne ou global)"
+    }
+   ]
+  },
+  {
+   "id": "42f9f4c7-8e50-4674-a736-d884a6ff08d9",
+   "source": "odoo",
+   "business_key": "1:INV/2026-003",
+   "state": "accepted",
+   "external_id": "024fdd978b9e",
+   "received_at": "2026-12-23T18:47:08.279645+01:00",
+   "events": [
+    {
+     "id": 19,
+     "at": "2026-12-23T18:47:08.279809+01:00",
+     "kind": "received",
+     "detail": {
+      "key": "1:INV/2026-003",
+      "source": "odoo"
+     }
+    },
+    {
+     "id": 20,
+     "at": "2026-12-23T18:47:08.281722+01:00",
+     "kind": "mapped",
+     "detail": {
+      "bytes": 3269
+     }
+    },
+    {
+     "id": 21,
+     "at": "2026-12-23T18:47:08.801754+01:00",
+     "kind": "validated",
+     "detail": {}
+    },
+    {
+     "id": 22,
+     "at": "2026-12-23T18:47:08.805986+01:00",
+     "kind": "retry",
+     "detail": {
+      "step": "deliver",
+      "error": "plateforme injoignable : Remote end closed connection without response",
+      "attempt": 1
+     }
+    },
+    {
+     "id": 23,
+     "at": "2026-12-23T18:47:08.815042+01:00",
+     "kind": "delivered",
+     "detail": {
+      "flux": "024fdd978b9e"
+     }
+    },
+    {
+     "id": 24,
+     "at": "2026-12-23T18:47:08.817785+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 200
+     }
+    },
+    {
+     "id": 25,
+     "at": "2026-12-23T18:47:08.820502+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 202
+     }
+    },
+    {
+     "id": 26,
+     "at": "2026-12-23T18:47:08.823166+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 205,
+      "reason": ""
+     }
+    },
+    {
+     "id": 27,
+     "at": "2026-12-23T18:47:08.826491+01:00",
+     "kind": "closed",
+     "detail": {
+      "writeback": false
+     }
+    }
+   ],
+   "jobs": []
+  },
+  {
+   "id": "a09130a7-cff7-46a9-bc00-fca7519c18fc",
+   "source": "odoo",
+   "business_key": "1:INV/2026-002",
+   "state": "accepted",
+   "external_id": "22dd773caa8b",
+   "received_at": "2026-12-23T18:47:07.900802+01:00",
+   "events": [
+    {
+     "id": 9,
+     "at": "2026-12-23T18:47:07.900996+01:00",
+     "kind": "received",
+     "detail": {
+      "key": "1:INV/2026-002",
+      "source": "odoo"
+     }
+    },
+    {
+     "id": 10,
+     "at": "2026-12-23T18:47:07.903101+01:00",
+     "kind": "mapped",
+     "detail": {
+      "bytes": 3269
+     }
+    },
+    {
+     "id": 11,
+     "at": "2026-12-23T18:47:08.259680+01:00",
+     "kind": "validated",
+     "detail": {}
+    },
+    {
+     "id": 12,
+     "at": "2026-12-23T18:47:08.263959+01:00",
+     "kind": "retry",
+     "detail": {
+      "step": "deliver",
+      "error": "plateforme 503 : {\"erreur\": \"maintenance\"}",
+      "attempt": 1
+     }
+    },
+    {
+     "id": 13,
+     "at": "2026-12-23T18:47:08.267142+01:00",
+     "kind": "retry",
+     "detail": {
+      "step": "deliver",
+      "error": "plateforme 429 : {\"erreur\": \"trop de requêtes\"}",
+      "attempt": 2
+     }
+    },
+    {
+     "id": 14,
+     "at": "2026-12-23T18:47:08.269799+01:00",
+     "kind": "delivered",
+     "detail": {
+      "flux": "22dd773caa8b"
+     }
+    },
+    {
+     "id": 15,
+     "at": "2026-12-23T18:47:08.272105+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 200
+     }
+    },
+    {
+     "id": 16,
+     "at": "2026-12-23T18:47:08.274635+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 202
+     }
+    },
+    {
+     "id": 17,
+     "at": "2026-12-23T18:47:08.276877+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 205,
+      "reason": ""
+     }
+    },
+    {
+     "id": 18,
+     "at": "2026-12-23T18:47:08.278630+01:00",
+     "kind": "closed",
+     "detail": {
+      "writeback": false
+     }
+    }
+   ],
+   "jobs": []
+  },
+  {
+   "id": "5e3d5e1f-a2a3-4357-a384-c40dd594cb7d",
+   "source": "odoo",
+   "business_key": "1:INV/2026-001",
+   "state": "accepted",
+   "external_id": "a4287435afa4",
+   "received_at": "2026-12-23T18:47:07.429946+01:00",
+   "events": [
+    {
+     "id": 1,
+     "at": "2026-12-23T18:47:07.430521+01:00",
+     "kind": "received",
+     "detail": {
+      "key": "1:INV/2026-001",
+      "source": "odoo"
+     }
+    },
+    {
+     "id": 2,
+     "at": "2026-12-23T18:47:07.435425+01:00",
+     "kind": "mapped",
+     "detail": {
+      "bytes": 3269
+     }
+    },
+    {
+     "id": 3,
+     "at": "2026-12-23T18:47:07.877519+01:00",
+     "kind": "validated",
+     "detail": {}
+    },
+    {
+     "id": 4,
+     "at": "2026-12-23T18:47:07.889355+01:00",
+     "kind": "delivered",
+     "detail": {
+      "flux": "a4287435afa4"
+     }
+    },
+    {
+     "id": 5,
+     "at": "2026-12-23T18:47:07.892956+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 200
+     }
+    },
+    {
+     "id": 6,
+     "at": "2026-12-23T18:47:07.895667+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 202
+     }
+    },
+    {
+     "id": 7,
+     "at": "2026-12-23T18:47:07.898255+01:00",
+     "kind": "status",
+     "detail": {
+      "code": 205,
+      "reason": ""
+     }
+    },
+    {
+     "id": 8,
+     "at": "2026-12-23T18:47:07.900196+01:00",
+     "kind": "closed",
+     "detail": {
+      "writeback": false
+     }
+    }
+   ],
+   "jobs": []
+  }
+ ]
+}
