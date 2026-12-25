@@ -17,13 +17,16 @@ from einvoice_core import write_ubl
 from einvoice_core.schematron import validate as schematron
 
 from . import store
-from .connectors import odoo
+from .connectors import odoo, sap_idoc
 from .connectors.platform import PlatformClient
 from .errors import LeaseLost, PermanentError, TransientError
 from .store import Advance, Connection, Job
 
 log = logging.getLogger("erp_hub")
-MAPPERS: dict[str, Callable[[dict[str, Any]], Any]] = {odoo.SOURCE: odoo.to_invoice}
+MAPPERS: dict[str, Callable[[dict[str, Any]], Any]] = {
+    odoo.SOURCE: odoo.to_invoice,
+    sap_idoc.SOURCE: sap_idoc.to_invoice,
+}
 FINAL = {205: "accepted", 210: "refused", 213: "refused"}
 LABELS = {
     "accepted": "Facture approuvée",

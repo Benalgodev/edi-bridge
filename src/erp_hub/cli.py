@@ -6,10 +6,14 @@ import argparse
 import logging
 import os
 import signal
+import sys
 import threading
+from pathlib import Path
 from uuid import UUID
 
 from . import pipeline, query, store, web
+from .connectors import sap_idoc
+from .connectors.edifact_errors import StructureError
 from .connectors.odoo import OdooClient
 from .connectors.platform import PlatformClient
 from .errors import TransientError
@@ -26,6 +30,8 @@ def main() -> None:
     status.add_argument("--text", help="cherche dans le numéro de facture ou l'identifiant externe")
     status.add_argument("--blocked", action="store_true", help="seulement les étapes arrêtées")
     commands.add_parser("history", help="journal d'une facture").add_argument("id", type=UUID)
+    idoc = commands.add_parser("idoc", help="met en file des IDoc INVOIC02 (fichiers XML)")
+    idoc.add_argument("files", nargs="+", type=Path)
     commands.add_parser("replay", help="relance une facture en échec").add_argument("id", type=UUID)
     serve = commands.add_parser("serve", help="console web de suivi (lecture et relance)")
     serve.add_argument("--port", type=int, default=8080)
@@ -52,6 +58,8 @@ def main() -> None:
             _run(conn, args.drain)
         elif args.command == "status":
             _status(conn, args.state, args.text, args.blocked or None)
+        elif args.command == "idoc":
+            sys.exit(_idoc(conn, args.files))
         elif args.command == "history":
             _history(conn, args.id)
         elif args.command == "replay":
@@ -81,6 +89,21 @@ def _run(conn: store.Connection, drain: bool) -> None:
         if drain:
             return
         stop.wait(float(env.get("COLLECT_DELAY", "15")))
+
+
+def _idoc(conn: store.Connection, files: list[Path]) -> int:
+    """Un fichier illisible n'empêche pas les autres ; le code de sortie dit s'il y en a eu."""
+    failures = 0
+    for path in files:
+        try:
+            found = sap_idoc.parse(path.read_bytes())
+        except (StructureError, UnicodeDecodeError, OSError) as exc:
+            print(f"{path} : refusé, {exc}", file=sys.stderr)
+            failures += 1
+            continue
+        for key, payload in found:
+            print(f"{path} : {key} {store.ingest(conn, sap_idoc.SOURCE, key, payload)}")
+    return 1 if failures else 0
 
 
 def _status(

@@ -3,6 +3,7 @@
 import os
 import threading
 import uuid
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -83,3 +84,11 @@ def payload(number="INV/1", **changes):
         ],
     }
     return {**base, **changes}
+
+
+@pytest.fixture
+def idoc_xml():
+    """L'IDoc INVOIC02 fictif de samples/, en texte."""
+    return (Path(__file__).parent.parent / "samples" / "idoc_invoic02_fictif.xml").read_text(
+        encoding="utf-8"
+    )

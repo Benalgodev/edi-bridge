@@ -22,6 +22,9 @@ Le dépôt s'appelait edi-bridge ; le paquet Python est `erp_hub`.
 - Démo Pages faite (`demo_site.py`, ADR 006, `pages.yml`) : enregistrement réel (PostgreSQL + plateforme fictive) rejoué en pages statiques ; vérifiée localement en 1280 et 390 px. NON vérifié : la mise en ligne (Pages doit être sur « GitHub Actions » : action Bénédiction) ; au prochain passage, contrôler le run Pages puis mettre l'URL dans le README.
 - Console : relance = `POST` same-origin seulement ; pas d'authentification (proxy requis hors localhost).
 
+- SAP IDoc INVOIC02 fait (`connectors/sap_idoc.py`, `erp-hub idoc`, ADR 007, `docs/mapping-idoc.md`) : testé sur PostgreSQL réel + Schematron officiel ; aucun SAP réel, hypothèses (RS/RE, INVO/CRME, unités) à confirmer. Non testé contre Odoo (code Odoo inchangé).
+- Pages : dernier run en échec « Failed to create deployment (404) » = Pages pas activé (Settings → Pages → Source « GitHub Actions ») : action Bénédiction. L'URL n'est donc pas dans le README.
+
 ## Vérifier
 - `ruff check . && ruff format --check . && mypy && pytest -q` (PostgreSQL sur 5433, ou `TEST_DSN`).
 - Avec Odoo : `scripts/odoo_sans_docker.sh`, puis `ODOO_URL=http://localhost:8069 pytest -q`.

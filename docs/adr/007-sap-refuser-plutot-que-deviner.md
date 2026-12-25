@@ -1,0 +1,7 @@
+# 007 — IDoc SAP : une charge utile brute, des tables explicites, et on refuse le reste
+
+**Contexte.** Un IDoc INVOIC02 est paramétrable : rôles partenaires, types de document et unités changent d'un système à l'autre, et aucun vrai SAP n'est disponible ici pour trancher. Deux risques : mal interpréter une donnée et envoyer une facture légalement fausse ; ou bloquer les corrections, car une facture mise en file ne se relit plus dans le fichier d'origine.
+
+**Décision.** `parse` ne fait que lire : il extrait les champs utiles en chaînes, sans les interpréter, et c'est cela qui est mis en file (comme la charge Odoo). L'interprétation vit dans `to_invoice`, rejouée à chaque tentative : corriger une table du code puis relancer la facture suffit, sans retoucher l'IDoc. Les correspondances (rôles, `BSART`, unités) sont trois constantes visibles ; toute valeur absente de ces tables, tout taux à 0 %, toute valeur négative ou ambiguë est une `PermanentError` qui nomme la position. Le HT n'est pas lu dans les sommes (`E1EDS01`) : il vaut la somme des `NETWR`, et seule la TVA est recoupée avec `E1EDK04`. Le numéro d'IDoc (`DOCNUM`) reste hors de la charge : un renvoi du même document est un doublon. Les DTD sont refusées avant l'analyse XML.
+
+**On accepte.** Beaucoup de factures réelles seront refusées tant que les tables ne sont pas adaptées au système du client. Les valeurs retenues (`RS`, `RE`, `INVO`, `CRME`) ne sont confirmées par aucun SAP réel. Un changement de `DOCNUM` seul n'est pas visible dans le journal. Seul le format XML est lu.

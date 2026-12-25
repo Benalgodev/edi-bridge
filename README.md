@@ -4,12 +4,12 @@
 
 **Un hub d'intégration ERP qui livre chaque facture une fois, et une seule, même quand tout tombe en panne.**
 
-Il lit les factures d'un vrai **Odoo 18**, les traduit en UBL EN 16931, les contrôle avec les règles officielles, les dépose sur une plateforme agréée (fictive) et réécrit le statut dans Odoo.
+Il lit les factures d'un vrai **Odoo 18** et des IDoc SAP INVOIC02 (fictifs, au format XML), les traduit en UBL EN 16931, les contrôle avec les règles officielles, les dépose sur une plateforme agréée (fictive) et réécrit le statut dans Odoo.
 
 ```mermaid
 flowchart LR
   O[Odoo 18] -- JSON-RPC --> I[Ingestion<br/>idempotente]
-  S[SAP IDoc] -. à venir .-> I
+  S[SAP IDoc XML] -- erp-hub idoc --> I
   E[EDIFACT] -. à venir .-> I
   subgraph PostgreSQL
     I --> M[map] --> V[validate] --> D[deliver] --> T[track]
@@ -36,6 +36,8 @@ Console web (liste, filtres, journal, bouton « Relancer »), hors Docker : `HUB
 
 Démo sans serveur : `python -m erp_hub.demo_site construire demo/enregistrement.json site/` écrit des pages statiques à partir de l'enregistrement d'un passage réel (`demo/enregistrement.json`, produit par `python -m erp_hub.demo_site enregistrer <DSN> demo/enregistrement.json` : vrai pipeline, vrai PostgreSQL, plateforme fictive avec pannes 503, 429, accusé perdu, total incohérent, refus). Le workflow `pages.yml` les publie sur GitHub Pages ; chaque page porte la mention « Enregistrement » et n'a ni formulaire ni script (voir [ADR 006](docs/adr/006-demo-statique-depuis-un-enregistrement.md)).
 
+Un IDoc SAP fictif se met en file avec `erp-hub idoc samples/idoc_invoic02_fictif.xml` (relancer la commande répond « duplicate »). Aucun vrai SAP n'a été utilisé ; la correspondance et ses hypothèses sont dans [docs/mapping-idoc.md](docs/mapping-idoc.md) et l'[ADR 007](docs/adr/007-sap-refuser-plutot-que-deviner.md).
+
 Six factures fictives partent d'Odoo : trois sont acceptées, une est refusée par le client, deux sont bloquées avec leur raison (un centime d'écart, un pays manquant). Ajoute le pays dans la fiche client d'Odoo : la facture repart toute seule.
 
 ## Ce qui est difficile, et comment c'est traité
@@ -60,6 +62,7 @@ Les choix sont expliqués dans [docs/adr](docs/adr) : [PostgreSQL plutôt que Ka
 | `pipeline.py` | Les cinq étapes d'une facture |
 | `connectors/odoo.py` | Collecte, correspondance Odoo → EN 16931, retour de statut |
 | `connectors/platform.py` | Dépôt et suivi ; distingue panne passagère et refus définitif |
+| `connectors/sap_idoc.py` | Lecture des IDoc INVOIC02 (XML), correspondance SAP → EN 16931 |
 | `connectors/edifact.py` | Analyseur EDIFACT (pas encore branché) |
 | `sim/platform.py` | Plateforme fictive avec pannes à la demande |
 
@@ -68,7 +71,7 @@ Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https
 ## Limites
 
 - La console web n'a pas d'authentification (voir ci-dessus) ; la démo en ligne est un enregistrement, pas un serveur : pas de filtre ni de relance.
-- Odoo seulement pour l'instant. SAP et EDIFACT sont dans la [feuille de route](ROADMAP.md).
+- Odoo et SAP (IDoc INVOIC02 XML fictifs, testés sans SAP réel : rôles, types de document et unités sont des hypothèses à confirmer). Pas de retour de statut vers SAP. EDIFACT est dans la [feuille de route](ROADMAP.md).
 - TVA à 0 % : export de biens et exonérations avec mention légale. Les livraisons intracommunautaires et les services à l'export sont refusés avec un message clair.
 - La plateforme est une simulation. Entreprises et montants sont fictifs.
 
