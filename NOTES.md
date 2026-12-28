@@ -24,6 +24,8 @@ Le dépôt s'appelait edi-bridge ; le paquet Python est `erp_hub`.
 
 - SAP IDoc INVOIC02 fait (`connectors/sap_idoc.py`, `erp-hub idoc`, ADR 007, `docs/mapping-idoc.md`) : testé sur PostgreSQL réel + Schematron officiel ; aucun SAP réel, hypothèses (RS/RE, INVO/CRME, unités) à confirmer. Non testé contre Odoo (code Odoo inchangé).
 - Pages : dernier run en échec « Failed to create deployment (404) » = Pages pas activé (Settings → Pages → Source « GitHub Actions ») : action Bénédiction. L'URL n'est donc pas dans le README.
+- EDIFACT INVOIC D96A fait (`connectors/edifact_invoic.py`, `erp-hub edifact`, ADR 008, `docs/mapping-edifact.md`) : testé sur PostgreSQL réel + Schematron officiel, chaque garantie sabotée une fois ; aucun échange réel, qualificateurs d'après EANCOM public ; jeu de caractères lu dans UNB. Non testé contre Odoo (code Odoo inchangé). Prochaine case : ORDERS → `sale.order` (nécessitera Odoo réel).
+- CI : le build Docker télécharge le Schematron ; un 503 transitoire de la source fait échouer le job `odoo` (vu le 25/12) : relancer, ce n'est pas le code.
 
 ## Vérifier
 - `ruff check . && ruff format --check . && mypy && pytest -q` (PostgreSQL sur 5433, ou `TEST_DSN`).

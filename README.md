@@ -4,13 +4,13 @@
 
 **Un hub d'intégration ERP qui livre chaque facture une fois, et une seule, même quand tout tombe en panne.**
 
-Il lit les factures d'un vrai **Odoo 18** et des IDoc SAP INVOIC02 (fictifs, au format XML), les traduit en UBL EN 16931, les contrôle avec les règles officielles, les dépose sur une plateforme agréée (fictive) et réécrit le statut dans Odoo.
+Il lit les factures d'un vrai **Odoo 18** et des IDoc SAP INVOIC02 (fictifs, au format XML) et des factures EDIFACT INVOIC D96A (fictives, sous-ensemble EANCOM), les traduit en UBL EN 16931, les contrôle avec les règles officielles, les dépose sur une plateforme agréée (fictive) et réécrit le statut dans Odoo.
 
 ```mermaid
 flowchart LR
   O[Odoo 18] -- JSON-RPC --> I[Ingestion<br/>idempotente]
   S[SAP IDoc XML] -- erp-hub idoc --> I
-  E[EDIFACT] -. à venir .-> I
+  E[EDIFACT INVOIC] -- erp-hub edifact --> I
   subgraph PostgreSQL
     I --> M[map] --> V[validate] --> D[deliver] --> T[track]
   end
@@ -38,6 +38,8 @@ Démo sans serveur : `python -m erp_hub.demo_site construire demo/enregistrement
 
 Un IDoc SAP fictif se met en file avec `erp-hub idoc samples/idoc_invoic02_fictif.xml` (relancer la commande répond « duplicate »). Aucun vrai SAP n'a été utilisé ; la correspondance et ses hypothèses sont dans [docs/mapping-idoc.md](docs/mapping-idoc.md) et l'[ADR 007](docs/adr/007-sap-refuser-plutot-que-deviner.md).
 
+Une facture EDIFACT fictive se met en file avec `erp-hub edifact samples/invoic_d96a_fictif.edi` (relancer répond « duplicate »). Aucun échange réel n'a été lu ; segments lus, ignorés et refusés : [docs/mapping-edifact.md](docs/mapping-edifact.md) et [ADR 008](docs/adr/008-edifact-meme-principe-que-sap.md).
+
 Six factures fictives partent d'Odoo : trois sont acceptées, une est refusée par le client, deux sont bloquées avec leur raison (un centime d'écart, un pays manquant). Ajoute le pays dans la fiche client d'Odoo : la facture repart toute seule.
 
 ## Ce qui est difficile, et comment c'est traité
@@ -63,7 +65,8 @@ Les choix sont expliqués dans [docs/adr](docs/adr) : [PostgreSQL plutôt que Ka
 | `connectors/odoo.py` | Collecte, correspondance Odoo → EN 16931, retour de statut |
 | `connectors/platform.py` | Dépôt et suivi ; distingue panne passagère et refus définitif |
 | `connectors/sap_idoc.py` | Lecture des IDoc INVOIC02 (XML), correspondance SAP → EN 16931 |
-| `connectors/edifact.py` | Analyseur EDIFACT (pas encore branché) |
+| `connectors/edifact.py` | Analyseur d'enveloppe EDIFACT (UNA, UNB/UNZ, UNH/UNT, compteurs) |
+| `connectors/edifact_invoic.py` | Lecture des INVOIC D96A, correspondance EDIFACT → EN 16931 |
 | `sim/platform.py` | Plateforme fictive avec pannes à la demande |
 
 Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https://github.com/Benalgodev/einvoice-core).
@@ -71,7 +74,8 @@ Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https
 ## Limites
 
 - La console web n'a pas d'authentification (voir ci-dessus) ; la démo en ligne est un enregistrement, pas un serveur : pas de filtre ni de relance.
-- Odoo et SAP (IDoc INVOIC02 XML fictifs, testés sans SAP réel : rôles, types de document et unités sont des hypothèses à confirmer). Pas de retour de statut vers SAP. EDIFACT est dans la [feuille de route](ROADMAP.md).
+- Odoo et SAP (IDoc INVOIC02 XML fictifs, testés sans SAP réel : rôles, types de document et unités sont des hypothèses à confirmer). Pas de retour de statut vers SAP.
+- EDIFACT INVOIC D96A (EANCOM) : fichiers fictifs, aucun partenaire réel ; remises `ALC`, noms sur plusieurs composants et TVA à 0 % sont refusés ; pas de commande ORDERS ni d'accusé CONTRL (voir la [feuille de route](ROADMAP.md)).
 - TVA à 0 % : export de biens et exonérations avec mention légale. Les livraisons intracommunautaires et les services à l'export sont refusés avec un message clair.
 - La plateforme est une simulation. Entreprises et montants sont fictifs.
 

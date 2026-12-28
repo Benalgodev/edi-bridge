@@ -8,11 +8,13 @@ import os
 import signal
 import sys
 import threading
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from . import pipeline, query, store, web
-from .connectors import sap_idoc
+from .connectors import edifact_invoic, sap_idoc
 from .connectors.edifact_errors import StructureError
 from .connectors.odoo import OdooClient
 from .connectors.platform import PlatformClient
@@ -32,6 +34,8 @@ def main() -> None:
     commands.add_parser("history", help="journal d'une facture").add_argument("id", type=UUID)
     idoc = commands.add_parser("idoc", help="met en file des IDoc INVOIC02 (fichiers XML)")
     idoc.add_argument("files", nargs="+", type=Path)
+    edi = commands.add_parser("edifact", help="met en file des échanges EDIFACT INVOIC D96A")
+    edi.add_argument("files", nargs="+", type=Path)
     commands.add_parser("replay", help="relance une facture en échec").add_argument("id", type=UUID)
     serve = commands.add_parser("serve", help="console web de suivi (lecture et relance)")
     serve.add_argument("--port", type=int, default=8080)
@@ -59,7 +63,9 @@ def main() -> None:
         elif args.command == "status":
             _status(conn, args.state, args.text, args.blocked or None)
         elif args.command == "idoc":
-            sys.exit(_idoc(conn, args.files))
+            sys.exit(_ingest_files(conn, args.files, sap_idoc.SOURCE, _read_idoc))
+        elif args.command == "edifact":
+            sys.exit(_ingest_files(conn, args.files, edifact_invoic.SOURCE, _read_edifact))
         elif args.command == "history":
             _history(conn, args.id)
         elif args.command == "replay":
@@ -91,18 +97,31 @@ def _run(conn: store.Connection, drain: bool) -> None:
         stop.wait(float(env.get("COLLECT_DELAY", "15")))
 
 
-def _idoc(conn: store.Connection, files: list[Path]) -> int:
+def _read_idoc(path: Path) -> list[tuple[str, dict[str, Any]]]:
+    return sap_idoc.parse(path.read_bytes())
+
+
+def _read_edifact(path: Path) -> list[tuple[str, dict[str, Any]]]:
+    return edifact_invoic.parse(edifact_invoic.decode(path.read_bytes()))
+
+
+def _ingest_files(
+    conn: store.Connection,
+    files: list[Path],
+    source: str,
+    read: Callable[[Path], list[tuple[str, dict[str, Any]]]],
+) -> int:
     """Un fichier illisible n'empêche pas les autres ; le code de sortie dit s'il y en a eu."""
     failures = 0
     for path in files:
         try:
-            found = sap_idoc.parse(path.read_bytes())
+            found = read(path)
         except (StructureError, UnicodeDecodeError, OSError) as exc:
             print(f"{path} : refusé, {exc}", file=sys.stderr)
             failures += 1
             continue
         for key, payload in found:
-            print(f"{path} : {key} {store.ingest(conn, sap_idoc.SOURCE, key, payload)}")
+            print(f"{path} : {key} {store.ingest(conn, source, key, payload)}")
     return 1 if failures else 0
 
 

@@ -7,7 +7,7 @@
 - [x] Console de suivi, interface web : liste, filtres, historique d'une facture, bouton de relance ; claire et sobre
 - [x] Démo en ligne de la console (GitHub Pages) : rejoue un passage réel enregistré, pannes comprises, sans serveur ; mention « enregistrement » visible
 - [x] SAP : lecture des IDoc INVOIC02 (segments E1EDK01, E1EDKA1, E1EDP01…), avec `docs/mapping-idoc.md`
-- [ ] EDIFACT INVOIC D96A → facture, avec `docs/mapping-edifact.md`
+- [x] EDIFACT INVOIC D96A → facture, avec `docs/mapping-edifact.md`
 - [ ] Flux entrant : commande EDIFACT ORDERS → `sale.order` dans Odoo, sans doublon
 - [ ] Module Odoo natif : la comptabilisation pousse l'événement (outbox dans la transaction), sans collecte périodique
 - [ ] Observabilité : métriques Prometheus (âge du plus vieux job, taux d'échec, file morte) et journaux corrélés
