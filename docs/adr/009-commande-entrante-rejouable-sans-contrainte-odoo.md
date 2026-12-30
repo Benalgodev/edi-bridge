@@ -1,0 +1,7 @@
+# 009 — Commande entrante : dédoublonner en lisant Odoo, pas en s'appuyant sur une contrainte
+
+**Contexte.** Une commande ORDERS crée un `sale.order` dans Odoo : un effet extérieur, non annulable par le hub. Une étape peut être rejouée (worker tué après l'écriture, avant l'enregistrement du résultat). Odoo n'a aucune contrainte d'unicité sur `client_order_ref`, et la table `message` du hub ne protège que sa propre file.
+
+**Décision.** Avant de créer, on cherche le devis par (client, `client_order_ref`) et on exige que son `origin` porte la marque du hub (`EDIFACT <expéditeur>/<numéro>`). Trouvé avec la marque : rejeu, on rend le même id. Trouvé sans la marque : `PermanentError`, car une saisie manuelle ne doit pas être prise pour notre propre écriture. Toutes les vérifications (client, articles, unités, devise, prix) précèdent l'unique appel `create`, qui porte toutes les lignes : une commande refusée ne laisse rien. Le devis reste en brouillon. Les appels Odoo sont faits hors transaction PostgreSQL.
+
+**On accepte.** Le dédoublonnage est « lire puis écrire » : si le bail d'un worker expire alors qu'il est encore en train d'écrire et qu'un second prend le job, les deux peuvent créer le devis. La fenêtre est étroite mais réelle ; seule une contrainte côté Odoo la ferme, ce qui est l'objet du module Odoo natif de la feuille de route. Le prix commandé doit être égal au prix public de l'article, et les listes de prix avec règles sont refusées : beaucoup de commandes réelles seront refusées tant qu'on n'évalue pas la liste de prix.
