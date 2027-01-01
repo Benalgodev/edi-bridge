@@ -67,7 +67,7 @@ Les choix sont expliqués dans [docs/adr](docs/adr) : [PostgreSQL plutôt que Ka
 | `connectors/sap_idoc.py` | Lecture des IDoc INVOIC02 (XML), correspondance SAP → EN 16931 |
 | `connectors/edifact.py` | Analyseur d'enveloppe EDIFACT (UNA, UNB/UNZ, UNH/UNT, compteurs) |
 | `connectors/edifact_invoic.py` | Lecture des INVOIC D96A, correspondance EDIFACT → EN 16931 |
-| `connectors/edifact_orders.py`, `odoo_orders.py` | Lecture des ORDERS D96A ; création rejouable d'un devis `sale.order` (pas encore dans la file) |
+| `connectors/edifact_orders.py`, `odoo_orders.py` | Lecture des ORDERS D96A ; création rejouable d'un devis `sale.order` ; étape `quote` de la file (`pipeline.py`) |
 | `sim/platform.py` | Plateforme fictive avec pannes à la demande |
 
 Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https://github.com/Benalgodev/einvoice-core).
@@ -76,7 +76,7 @@ Le modèle de facture, l'UBL et les Schematron viennent de [einvoice-core](https
 
 - La console web n'a pas d'authentification (voir ci-dessus) ; la démo en ligne est un enregistrement, pas un serveur : pas de filtre ni de relance.
 - Odoo et SAP (IDoc INVOIC02 XML fictifs, testés sans SAP réel : rôles, types de document et unités sont des hypothèses à confirmer). Pas de retour de statut vers SAP.
-- EDIFACT INVOIC D96A (EANCOM) : fichiers fictifs, aucun partenaire réel ; remises `ALC`, noms sur plusieurs composants et TVA à 0 % sont refusés ; pas d'accusé CONTRL ; la commande ORDERS est lue et crée un devis Odoo (testé sur Odoo réel) mais n'est pas encore branchée sur la file : [docs/mapping-orders.md](docs/mapping-orders.md), [ADR 009](docs/adr/009-commande-entrante-rejouable-sans-contrainte-odoo.md) (voir la [feuille de route](ROADMAP.md)).
+- EDIFACT INVOIC D96A (EANCOM) : fichiers fictifs, aucun partenaire réel ; remises `ALC`, noms sur plusieurs composants et TVA à 0 % sont refusés ; pas d'accusé CONTRL ; la commande ORDERS se met en file avec `erp-hub orders samples/orders_d96a_fictif.edi`, crée un devis Odoo brouillon (état `quoted`, testé sur Odoo 18 réel, rejeu sans doublon, refus puis `erp-hub replay` après correction dans Odoo) ; aucun accusé de réception (ORDRSP) n'est renvoyé : [docs/mapping-orders.md](docs/mapping-orders.md), [ADR 009](docs/adr/009-commande-entrante-rejouable-sans-contrainte-odoo.md), [ADR 010](docs/adr/010-commande-etape-unique-etat-quoted.md) (voir la [feuille de route](ROADMAP.md)).
 - TVA à 0 % : export de biens et exonérations avec mention légale. Les livraisons intracommunautaires et les services à l'export sont refusés avec un message clair.
 - La plateforme est une simulation. Entreprises et montants sont fictifs.
 

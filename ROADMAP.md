@@ -8,9 +8,9 @@
 - [x] Démo en ligne de la console (GitHub Pages) : rejoue un passage réel enregistré, pannes comprises, sans serveur ; mention « enregistrement » visible
 - [x] SAP : lecture des IDoc INVOIC02 (segments E1EDK01, E1EDKA1, E1EDP01…), avec `docs/mapping-idoc.md`
 - [x] EDIFACT INVOIC D96A → facture, avec `docs/mapping-edifact.md`
-- [ ] Flux entrant : commande EDIFACT ORDERS → `sale.order` dans Odoo, sans doublon
+- [x] Flux entrant : commande EDIFACT ORDERS → `sale.order` dans Odoo, sans doublon
   - [x] Lecture ORDERS D96A et création rejouable du devis, testées sur Odoo réel (`docs/mapping-orders.md`, ADR 009)
-  - [ ] Câblage dans la file : étapes, états, `erp-hub orders`, reprise après refus, test de bout en bout
+  - [x] Câblage dans la file : étape `quote`, état `quoted`, `erp-hub orders`, reprise après refus, test de bout en bout sur Odoo réel (ADR 010)
 - [ ] Module Odoo natif : la comptabilisation pousse l'événement (outbox dans la transaction), sans collecte périodique
 - [ ] Observabilité : métriques Prometheus (âge du plus vieux job, taux d'échec, file morte) et journaux corrélés
 - [ ] Charge : banc de mesure reproductible, 100 000 factures, résultats et goulot publiés

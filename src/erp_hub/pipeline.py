@@ -17,7 +17,7 @@ from einvoice_core import write_ubl
 from einvoice_core.schematron import validate as schematron
 
 from . import store
-from .connectors import edifact_invoic, odoo, sap_idoc
+from .connectors import edifact_invoic, edifact_orders, odoo, odoo_orders, sap_idoc
 from .connectors.platform import PlatformClient
 from .errors import LeaseLost, PermanentError, TransientError
 from .store import Advance, Connection, Job
@@ -45,6 +45,19 @@ class Pipeline:
     def run(self, step: str, msg: dict[str, Any]) -> Advance:
         handler: Callable[[dict[str, Any]], Advance] = getattr(self, f"_{step}")
         return handler(msg)
+
+    def _quote(self, msg: dict[str, Any]) -> Advance:
+        """Commande entrante : crée (ou retrouve) le devis Odoo. Étape finale, sans suite."""
+        order = edifact_orders.to_order(msg["payload"])
+        if self.odoo is None:
+            raise TransientError("client Odoo non configuré : la commande reste en attente")
+        quote_id, created = odoo_orders.create_order(self.odoo, order)
+        return Advance(
+            "quoted",
+            {"sale_order": quote_id, "created": created},
+            "quoted",
+            external_id=str(quote_id),
+        )
 
     def _map(self, msg: dict[str, Any]) -> Advance:
         try:

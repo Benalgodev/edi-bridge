@@ -29,6 +29,9 @@ LEASE_SECONDS = 60.0
 MAX_ATTEMPTS = 8
 BACKOFF_BASE, BACKOFF_CAP = 2.0, 3600.0
 
+# Première étape d'un message selon sa source ; les factures commencent par « map ».
+FIRST_STEP = {"edifact-orders": "quote"}
+
 Connection = psycopg.Connection[dict[str, Any]]
 
 
@@ -94,7 +97,10 @@ def ingest(conn: Connection, source: str, business_key: str, payload: Mapping[st
         ).fetchone()
         if row:
             _log(conn, row["id"], "received", {"source": source, "key": business_key})
-            conn.execute("INSERT INTO job (message_id, step) VALUES (%s, 'map')", (row["id"],))
+            conn.execute(
+                "INSERT INTO job (message_id, step) VALUES (%s, %s)",
+                (row["id"], FIRST_STEP.get(source, "map")),
+            )
             return "created"
         known = conn.execute(
             """SELECT id, payload_hash, state, external_id FROM message
@@ -113,7 +119,7 @@ def ingest(conn: Connection, source: str, business_key: str, payload: Mapping[st
             )
             conn.execute("DELETE FROM job WHERE message_id = %s", (known["id"],))
             _log(conn, known["id"], "revised", {"hash": digest.hex()})
-            _enqueue(conn, known["id"], "map", 0)
+            _enqueue(conn, known["id"], FIRST_STEP.get(source, "map"), 0)
             return "revised"
         seen = conn.execute(
             """SELECT 1 FROM event

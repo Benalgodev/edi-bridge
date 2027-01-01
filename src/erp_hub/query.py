@@ -17,7 +17,7 @@ from .store import Connection
 
 MAX_LIMIT = 200
 _DEAD = "EXISTS (SELECT 1 FROM job j WHERE j.message_id = m.id AND j.dead)"
-STATES = ("received", "mapped", "validated", "delivered", "accepted", "refused", "failed")
+STATES = ("received", "mapped", "validated", "delivered", "accepted", "refused", "failed", "quoted")
 
 
 @dataclass(frozen=True)

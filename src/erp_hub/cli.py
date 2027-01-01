@@ -14,7 +14,7 @@ from typing import Any
 from uuid import UUID
 
 from . import pipeline, query, store, web
-from .connectors import edifact_invoic, sap_idoc
+from .connectors import edifact_invoic, edifact_orders, sap_idoc
 from .connectors.edifact_errors import StructureError
 from .connectors.odoo import OdooClient
 from .connectors.platform import PlatformClient
@@ -36,6 +36,8 @@ def main() -> None:
     idoc.add_argument("files", nargs="+", type=Path)
     edi = commands.add_parser("edifact", help="met en file des échanges EDIFACT INVOIC D96A")
     edi.add_argument("files", nargs="+", type=Path)
+    orders = commands.add_parser("orders", help="met en file des commandes EDIFACT ORDERS D96A")
+    orders.add_argument("files", nargs="+", type=Path)
     commands.add_parser("replay", help="relance une facture en échec").add_argument("id", type=UUID)
     serve = commands.add_parser("serve", help="console web de suivi (lecture et relance)")
     serve.add_argument("--port", type=int, default=8080)
@@ -66,6 +68,8 @@ def main() -> None:
             sys.exit(_ingest_files(conn, args.files, sap_idoc.SOURCE, _read_idoc))
         elif args.command == "edifact":
             sys.exit(_ingest_files(conn, args.files, edifact_invoic.SOURCE, _read_edifact))
+        elif args.command == "orders":
+            sys.exit(_ingest_files(conn, args.files, edifact_orders.SOURCE, _read_orders))
         elif args.command == "history":
             _history(conn, args.id)
         elif args.command == "replay":
@@ -103,6 +107,10 @@ def _read_idoc(path: Path) -> list[tuple[str, dict[str, Any]]]:
 
 def _read_edifact(path: Path) -> list[tuple[str, dict[str, Any]]]:
     return edifact_invoic.parse(edifact_invoic.decode(path.read_bytes()))
+
+
+def _read_orders(path: Path) -> list[tuple[str, dict[str, Any]]]:
+    return edifact_orders.parse(edifact_orders.decode(path.read_bytes()))
 
 
 def _ingest_files(

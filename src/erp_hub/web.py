@@ -35,7 +35,7 @@ th{color:var(--mute);font-weight:600;font-size:.85rem}
 tr:last-child td{border-bottom:0}
 .badge{display:inline-block;padding:0 .5rem;border-radius:99px;border:1px solid currentColor;
 font-size:.85rem}
-.accepted,.delivered{color:var(--ok)}.failed,.refused{color:var(--ko)}
+.accepted,.delivered,.quoted{color:var(--ok)}.failed,.refused{color:var(--ko)}
 .received,.mapped,.validated{color:var(--wait)}
 .err{color:var(--ko);font-size:.9rem}
 .mute{color:var(--mute)}

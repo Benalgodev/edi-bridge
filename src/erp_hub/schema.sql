@@ -2,17 +2,22 @@
 
 CREATE TABLE IF NOT EXISTS message (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),   -- sert aussi d'identifiant de corrélation
-    source        text  NOT NULL,                               -- odoo, sap, edifact
+    source        text  NOT NULL,                               -- odoo, sap, edifact, edifact-orders
     business_key  text  NOT NULL,                               -- société + numéro de facture
     payload       jsonb NOT NULL,                               -- tel que reçu de l'ERP
     payload_hash  bytea NOT NULL,
     state         text  NOT NULL DEFAULT 'received'
-                  CHECK (state IN ('received', 'mapped', 'validated', 'delivered', 'accepted', 'refused', 'failed')),
+                  CHECK (state IN ('received', 'mapped', 'validated', 'delivered', 'accepted', 'refused', 'failed', 'quoted')),
     ubl           bytea,
     external_id   text,                                         -- identifiant attribué par la plateforme
     received_at   timestamptz NOT NULL DEFAULT clock_timestamp(),
     UNIQUE (source, business_key)                               -- première barrière contre les doublons
 );
+
+-- Base déjà créée avant l'état « quoted » (commande devenue devis) : on remplace la contrainte.
+ALTER TABLE message DROP CONSTRAINT IF EXISTS message_state_check;
+ALTER TABLE message ADD CONSTRAINT message_state_check
+    CHECK (state IN ('received', 'mapped', 'validated', 'delivered', 'accepted', 'refused', 'failed', 'quoted'));
 
 -- Un job = la prochaine étape d'un message. Il disparaît quand l'étape est validée.
 CREATE TABLE IF NOT EXISTS job (
